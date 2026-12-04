@@ -1,13 +1,12 @@
 # CHANGELOG.md
 
+## [1.2.0-alpha.1] - 2026-12-03 — Personalized Animal Companions & On-Device AI
+### Added
+- **5 Selectable Animal Companions:** Added `red_panda` (Milo), `capybara` (Mochi), `fox` (Finn), `penguin` (Pip), and `rabbit` (Luna) in [`companionCatalog.ts`](src/features/companion/companionCatalog.ts) and [`CompanionMascot.tsx`](src/components/CompanionMascot.tsx), all free with species-specific animations.
+- **Name My Companion & Dynamic Identity:** Added offline style-based name generator, Unicode-safe validation, 6-step companion onboarding (`app/(onboarding)/index.tsx`), and **My Companion** switcher/renamer in `app/(tabs)/me.tsx` preserving all user history.
+- **On-Device Local AI Architecture:** Replaced cloud Gemini as primary inference with [`localAiProvider.ts`](src/services/localAiProvider.ts), [`modelManager.ts`](src/services/modelManager.ts), SQLite V3 migration (`MIGRATION_V3_SQL`), and native Kotlin/Swift bridges (`native/local-ai/`) for Android Gemini Nano (`com.google.mlkit:genai-prompt`) and iOS/Android Gemma (`LiteRT-LM`).
+- **Tests & Docs:** Added `tests/companionAndLocalAI.test.ts` and 14 companion/local-AI architecture documents.
+
 ## [1.1.0-alpha.1] - 2026-12-03 — Milo AI Agent Enhancement
 ### Added
-- **Bloom Intelligence & Agent Engine:** Implemented single-orchestrator [`bloomAgentEngine.ts`](src/features/agent/bloomAgentEngine.ts), [`toolRegistry.ts`](src/features/agent/toolRegistry.ts) (4-level authorization & hash-bound Level 3 execution), [`bloomLearn.ts`](src/features/agent/bloomLearn.ts), and [`bloomPulse.ts`](src/features/agent/bloomPulse.ts).
-- **6-Layer Memory & Retrieval:** Added SQLite V2 migration (`MIGRATION_V2_SQL` in `src/database/schema.ts`, 26 AI tables) and [`memoryRetrieval.ts`](src/features/memory/memoryRetrieval.ts) with prompt-injection guards and cross-account isolation.
-- **Talk to Milo UI:** Added [`app/milo.tsx`](app/milo.tsx) conversational experience with interactive proposal approval cards, suggested prompts, animated Milo states, and voice playback toggle, linked from Today and Garden.
-- **Bloom Plans & Briefings:** Added [`bloomPlansService.ts`](src/features/plans/bloomPlansService.ts) (30/90-day plans + milestones) and [`briefingService.ts`](src/features/coaching/briefingService.ts) (Morning/Evening Bloom, Weekly Growth Review, Monthly Growth Story).
-- **Cloud AI Gateway & Docs:** Upgraded `supabase/functions/bloom-guide-ai/index.ts` for Google Gemini + deterministic fallback, added `supabase/migrations/0002_milo_ai_agent.sql`, created 15 AI architecture/security/testing docs, and added 14-scenario E2E test suite (`tests/miloAgentE2E.test.ts`).
-
-## [1.0.0-alpha.1] - 2026-12-03
-### Added
-- Initialized Bloomie offline-first mobile app, Milo animated red panda, Daily Blooms, Bloom Loop, ReBloom, Bloom Garden, Bloom Seeds, Bloom Notes, Focus Bloom, Growth Insights, and native widget/watch templates.
+- Implemented Bloom Intelligence, Agent Engine, 6-layer memory retrieval, Talk to Milo UI, Bloom Plans, Briefings, and 14-scenario E2E tests.

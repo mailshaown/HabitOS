@@ -11,13 +11,10 @@ Status Legend:
 
 | Phase | Feature / Module | Status | Notes |
 | :--- | :--- | :--- | :--- |
-| Phase 0–1 | Foundation, Branding, Design System, SQLite V1, Milo, Today, Onboarding | Tested | Preserved and verified |
-| Phase 2–4 | Bloom Memory, Bloom Guide, ReBloom, Garden, Seeds, Notes, Focus, Insights | Tested | Preserved and verified |
-| Phase 5 | Supabase Migrations (V1 + V2 RLS) & Gemini Edge Function Gateway | Implemented | Requires live `GEMINI_API_KEY` secret on Supabase |
-| Phase 6 | iOS/Android Widgets & Apple Watch/Wear OS | Requires native validation | Templates in `native/`; requires Xcode / Android Studio |
-| AI Phase 1 | Intelligent Foundation (Talk to Milo, Structured Contract, Consents) | Tested | `app/milo.tsx`, `src/types/ai.ts` |
-| AI Phase 2 | 6-Layer Memory Retrieval, Bloom Learn, Context Animation | Tested | `memoryRetrieval.ts`, `bloomLearn.ts` |
-| AI Phase 3 | Bloom Agent Engine, Bloom Actions Tool Registry, 4-Level Auth | Tested | `bloomAgentEngine.ts`, `toolRegistry.ts` |
-| AI Phase 4 | Bloom Pulse, Morning/Evening Bloom, Weekly/Monthly Reviews, Bloom Plans | Tested | `bloomPulse.ts`, `briefingService.ts`, `bloomPlansService.ts` |
-| AI Phase 5 | Voice-Enabled Milo Abstraction | Implemented | `voiceService.ts` (Web TTS ready; native mic requires device) |
-| AI Phase 6 | Security, Prompt Injection, Cross-Account Isolation, Offline E2E Tests | Tested | Covered by `tests/miloAgentE2E.test.ts` |
+| Phase 1 | 5-Animal Companion Framework & Onboarding | Tested | Red Panda, Capybara, Fox, Penguin, Rabbit + Name My Companion |
+| Phase 2 | Universal Companion Animations & Switching | Tested | `CompanionMascot.tsx`, species-specific motion, zero data loss |
+| Phase 3 | On-Device Local AI Provider & Model Manager | Implemented | `localAiProvider.ts`, `modelManager.ts`, deterministic fallback tested |
+| Phase 3 | Native Bridges (Android Gemini Nano + iOS/Android LiteRT-LM Gemma) | Requires native validation | Kotlin/Swift bridges in `native/local-ai/`; requires Xcode / Android Studio |
+| Phase 4 | Local Agent Orchestrator, 6-Layer Memory, Bloom Actions | Tested | `bloomAgentEngine.ts`, `toolRegistry.ts`, 14 E2E scenarios |
+| Phase 5 | Bloom Learn, Bloom Pulse, Briefings, Bloom Plans, Voice | Tested | Voice hardware requires physical device |
+| Phase 6 | TypeScript, ESLint, Jest & Native Validation | Tested | `tsc`, `lint`, and all 5 Jest suites pass |

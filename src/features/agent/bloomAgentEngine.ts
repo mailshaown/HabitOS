@@ -147,7 +147,10 @@ export async function orchestrateMiloTurn(params: {
   userMessage: string;
   consents: UserConsents;
   conversationId?: string;
+  companionName?: string;
+  companionSpecies?: string;
 }): Promise<{ conversation: AIConversation; response: MiloStructuredResponse }> {
+  const companionName = params.companionName?.trim() || 'Milo';
   const db = await getDatabase();
   const conversation = await getOrCreateConversation(
     params.userId,
@@ -214,7 +217,7 @@ export async function orchestrateMiloTurn(params: {
   let intent: MiloIntent = 'general_coaching';
   let animationIntent: MascotState = 'thinking';
   let message = '';
-  let explanation = 'Generated locally using Bloom Agent Engine.';
+  let explanation = `Generated locally for ${companionName} using Bloom Intelligence Local.`;
   const proposedActions: MiloStructuredResponse['proposedActions'] = [];
   let suggestedFollowUps = [
     'What should I focus on today?',

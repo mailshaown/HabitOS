@@ -98,6 +98,7 @@ interface BloomieState {
     personality: UserPreferences['mascotPersonality'];
     starterHabits: Omit<CreateHabitInput, 'userId'>[];
     mascotName: string;
+    mascotSpecies?: MascotProfile['species'];
   }) => Promise<void>;
 
   addHabit: (input: Omit<CreateHabitInput, 'userId'>) => Promise<void>;
@@ -271,8 +272,11 @@ export const useBloomieStore = create<BloomieState>((set, get) => ({
       mascotPersonality: params.personality,
     });
 
-    if (params.mascotName.trim()) {
-      await updateMascotProfile(user.id, { name: params.mascotName.trim() });
+    if (params.mascotName.trim() || params.mascotSpecies) {
+      await updateMascotProfile(user.id, {
+        ...(params.mascotName.trim() ? { name: params.mascotName.trim() } : {}),
+        ...(params.mascotSpecies ? { species: params.mascotSpecies } : {}),
+      });
     }
 
     for (const h of params.starterHabits) {

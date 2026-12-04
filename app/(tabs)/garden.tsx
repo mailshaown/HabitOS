@@ -161,6 +161,8 @@ export default function GardenScreen() {
           </Text>
           <View style={styles.worldCenter}>
             <MiloMascot
+              species={mascot?.species}
+              companionName={mascot?.name}
               state={miloStateOverride ?? 'gardening'}
               size={150}
               reducedMotion={preferences?.reducedMotion ?? false}

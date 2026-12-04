@@ -1,4 +1,4 @@
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 export const MIGRATION_V1_SQL = `
 PRAGMA foreign_keys = ON;
@@ -741,4 +741,72 @@ CREATE TABLE IF NOT EXISTS monthly_growth_stories (
   highlights_json TEXT NOT NULL DEFAULT '[]',
   created_at TEXT NOT NULL
 );
+`;
+
+
+export const MIGRATION_V3_SQL = `
+CREATE TABLE IF NOT EXISTS companion_species (
+  species_key TEXT PRIMARY KEY,
+  display_label TEXT NOT NULL,
+  default_name TEXT NOT NULL,
+  default_personality TEXT NOT NULL
+);
+
+INSERT OR IGNORE INTO companion_species (species_key, display_label, default_name, default_personality) VALUES
+  ('red_panda', 'Red Panda', 'Milo', 'gentle_companion'),
+  ('capybara', 'Capybara', 'Mochi', 'calm_mindfulness'),
+  ('fox', 'Fox', 'Finn', 'energetic_motivator'),
+  ('penguin', 'Penguin', 'Pip', 'balanced_companion'),
+  ('rabbit', 'Rabbit', 'Luna', 'gentle_companion');
+
+CREATE TABLE IF NOT EXISTS companion_change_history (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  previous_species TEXT NOT NULL,
+  new_species TEXT NOT NULL,
+  previous_name TEXT NOT NULL,
+  new_name TEXT NOT NULL,
+  changed_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS local_ai_preferences (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL UNIQUE,
+  preferred_engine TEXT NOT NULL DEFAULT 'auto',
+  local_ai_enabled INTEGER NOT NULL DEFAULT 1,
+  wifi_only_downloads INTEGER NOT NULL DEFAULT 1,
+  max_context_tokens INTEGER NOT NULL DEFAULT 1024,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS local_model_metadata (
+  model_id TEXT PRIMARY KEY,
+  family TEXT NOT NULL,
+  display_name TEXT NOT NULL,
+  platform TEXT NOT NULL,
+  size_mb INTEGER NOT NULL,
+  min_ram_gb INTEGER NOT NULL,
+  license_name TEXT NOT NULL,
+  version TEXT NOT NULL
+);
+
+INSERT OR IGNORE INTO local_model_metadata (model_id, family, display_name, platform, size_mb, min_ram_gb, license_name, version) VALUES
+  ('gemini_nano_aicore', 'gemini_nano', 'Gemini Nano (Android AICore)', 'android', 0, 6, 'Google AICore System Managed', '1.0'),
+  ('gemma_4_e2b_litert', 'gemma', 'Gemma 4 E2B (LiteRT-LM)', 'cross_platform', 2580, 6, 'Gemma Terms of Use', '4.0-E2B'),
+  ('gemma_3n_e2b_litert', 'gemma', 'Gemma 3n E2B (LiteRT-LM)', 'cross_platform', 1950, 4, 'Gemma Terms of Use', '3n-E2B'),
+  ('deterministic_guide', 'deterministic', 'Bloom Local Guide (Rule-Based)', 'all', 0, 1, 'Bloomie Built-in', '1.0');
+
+CREATE TABLE IF NOT EXISTS local_model_installations (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  model_id TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'not_downloaded',
+  progress_pct INTEGER NOT NULL DEFAULT 0,
+  local_path TEXT,
+  updated_at TEXT NOT NULL,
+  UNIQUE(user_id, model_id)
+);
+
+-- Safe non-destructive migration of existing milo_red_panda profiles to red_panda
+UPDATE mascot_profiles SET species = 'red_panda' WHERE species = 'milo_red_panda';
 `;

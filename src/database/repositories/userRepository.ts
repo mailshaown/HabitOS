@@ -71,7 +71,7 @@ export async function getOrCreateGuestUser(): Promise<BootstrapUserBundle> {
     );
     await db.runAsync(
       `INSERT INTO mascot_profiles (id, user_id, species, name, equipped_outfit, equipped_accessory, created_at, updated_at, version)
-       VALUES (?, ?, 'milo_red_panda', 'Milo', NULL, NULL, ?, ?, 1);`,
+       VALUES (?, ?, 'red_panda', 'Milo', NULL, NULL, ?, ?, 1);`,
       [mascotId, userId, ts, ts],
     );
     await db.runAsync(
@@ -397,14 +397,26 @@ export async function updateUserConsents(
 export async function updateMascotProfile(
   userId: string,
   patch: Partial<
-    Pick<MascotProfile, 'name' | 'equippedOutfit' | 'equippedAccessory'>
+    Pick<
+      MascotProfile,
+      'species' | 'name' | 'equippedOutfit' | 'equippedAccessory'
+    >
   >,
 ): Promise<void> {
   const db = await getDatabase();
   const ts = nowIso();
+  const current = await db.getFirstAsync<{
+    species: string;
+    name: string;
+  }>('SELECT species, name FROM mascot_profiles WHERE user_id = ?;', [userId]);
+
   const fields: string[] = ['updated_at = ?', 'version = version + 1'];
   const values: (string | null)[] = [ts];
 
+  if (patch.species !== undefined) {
+    fields.push('species = ?');
+    values.push(patch.species);
+  }
   if (patch.name !== undefined) {
     fields.push('name = ?');
     values.push(patch.name);
@@ -419,8 +431,30 @@ export async function updateMascotProfile(
   }
 
   values.push(userId);
-  await db.runAsync(
-    `UPDATE mascot_profiles SET ${fields.join(', ')} WHERE user_id = ?;`,
-    values,
-  );
+  await db.withTransactionAsync(async () => {
+    await db.runAsync(
+      `UPDATE mascot_profiles SET ${fields.join(', ')} WHERE user_id = ?;`,
+      values,
+    );
+
+    if (
+      current &&
+      ((patch.species !== undefined && patch.species !== current.species) ||
+        (patch.name !== undefined && patch.name !== current.name))
+    ) {
+      await db.runAsync(
+        `INSERT INTO companion_change_history (id, user_id, previous_species, new_species, previous_name, new_name, changed_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?);`,
+        [
+          generateId('cch'),
+          userId,
+          current.species,
+          patch.species ?? current.species,
+          current.name,
+          patch.name ?? current.name,
+          ts,
+        ],
+      );
+    }
+  });
 }

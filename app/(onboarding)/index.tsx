@@ -9,27 +9,21 @@ import {
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { Sparkles } from 'lucide-react-native';
 import { BloomieLogo } from '@/components/BloomieLogo';
 import { Card } from '@/components/Card';
-import { MiloMascot } from '@/components/MiloMascot';
+import { CompanionMascot } from '@/components/CompanionMascot';
+import {
+  ActiveAnimalSpecies,
+  COMPANION_CATALOG,
+  generateCompanionNameSuggestions,
+  getCompanionDefinition,
+  NamingStyle,
+  validateCompanionName,
+} from '@/features/companion/companionCatalog';
 import { useBloomieStore } from '@/stores/useBloomieStore';
 import { radii, spacing, typography, useTheme } from '@/theme';
-import { HabitCategory, MascotPersonality } from '@/types/domain';
-
-const PRIORITIES = [
-  'Health & Energy',
-  'Mindfulness & Calm',
-  'Focus & Learning',
-  'Consistent Routines',
-  'Self-Care',
-];
-
-const CHALLENGES = [
-  'Staying consistent after busy days',
-  'Starting too big and burning out',
-  'Forgetting evening routines',
-  'Low energy or focus',
-];
+import { HabitCategory, MascotPersonality, MascotState } from '@/types/domain';
 
 const PERSONALITIES: {
   key: MascotPersonality;
@@ -43,7 +37,7 @@ const PERSONALITIES: {
   },
   {
     key: 'calm_mindfulness',
-    label: 'Calm Mindfulness',
+    label: 'Calm & Mindful Guide',
     desc: 'Grounded, peaceful, and reflective.',
   },
   {
@@ -56,6 +50,19 @@ const PERSONALITIES: {
     label: 'Energetic Motivator',
     desc: 'Upbeat celebrations and cheerful nudges.',
   },
+  {
+    key: 'balanced_companion',
+    label: 'Balanced Companion',
+    desc: 'A steady mix of calm and motivation.',
+  },
+];
+
+const NAMING_STYLES: { key: NamingStyle; label: string }[] = [
+  { key: 'cute_playful', label: 'Cute' },
+  { key: 'nature_inspired', label: 'Nature' },
+  { key: 'short_modern', label: 'Modern' },
+  { key: 'cozy_comforting', label: 'Cozy' },
+  { key: 'random_surprise', label: 'Surprise' },
 ];
 
 const STARTER_OPTIONS: {
@@ -86,13 +93,6 @@ const STARTER_OPTIONS: {
     targetValue: 1,
     unit: 'session',
   },
-  {
-    title: 'Walk for 15 minutes',
-    category: 'health_fitness',
-    targetType: 'duration',
-    targetValue: 15,
-    unit: 'min',
-  },
 ];
 
 export default function OnboardingScreen() {
@@ -102,18 +102,30 @@ export default function OnboardingScreen() {
 
   const [step, setStep] = useState(0);
   const [displayName, setDisplayName] = useState('');
-  const [priorities, setPriorities] = useState<string[]>(['Consistent Routines']);
-  const [challenges, setChallenges] = useState<string[]>([]);
-  const [dailyMinutes, setDailyMinutes] = useState(15);
+  const [species, setSpecies] = useState<ActiveAnimalSpecies>('red_panda');
+  const [previewState, setPreviewState] = useState<MascotState>('waving');
+  const [mascotName, setMascotName] = useState('Milo');
+  const [namingStyle, setNamingStyle] = useState<NamingStyle>('cute_playful');
+  const [nameError, setNameError] = useState<string | null>(null);
   const [personality, setPersonality] =
     useState<MascotPersonality>('gentle_companion');
-  const [mascotName, setMascotName] = useState('Milo');
   const [selectedStarters, setSelectedStarters] = useState<number[]>([0, 1]);
 
   const totalSteps = 6;
+  const activeDef = getCompanionDefinition(species);
+  const nameSuggestions = generateCompanionNameSuggestions({
+    species,
+    style: namingStyle,
+    count: 6,
+  });
 
-  const toggleItem = (list: string[], setList: (v: string[]) => void, val: string) => {
-    setList(list.includes(val) ? list.filter((x) => x !== val) : [...list, val]);
+  const handleSelectSpecies = (nextSpecies: ActiveAnimalSpecies) => {
+    const def = getCompanionDefinition(nextSpecies);
+    setSpecies(nextSpecies);
+    setMascotName(def.defaultName);
+    setPersonality(def.defaultPersonality);
+    setPreviewState('celebrating');
+    setTimeout(() => setPreviewState('greeting'), 1200);
   };
 
   const toggleStarter = (idx: number) => {
@@ -123,16 +135,20 @@ export default function OnboardingScreen() {
   };
 
   const handleFinish = async () => {
+    const check = validateCompanionName(mascotName);
+    const finalName = check.valid ? check.sanitized : activeDef.defaultName;
     const starterHabits = selectedStarters.map((i) => STARTER_OPTIONS[i]);
+
     await completeOnboarding({
       displayName: displayName.trim() || 'Friend',
-      priorities,
-      challenges,
-      dailyAvailableMinutes: dailyMinutes,
+      priorities: ['Consistent Routines'],
+      challenges: [],
+      dailyAvailableMinutes: 15,
       preferredRoutines: ['morning'],
       personality,
       starterHabits,
-      mascotName: mascotName.trim() || 'Milo',
+      mascotName: finalName,
+      mascotSpecies: species,
     });
     router.replace('/(tabs)');
   };
@@ -141,7 +157,7 @@ export default function OnboardingScreen() {
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]}>
       <ScrollView contentContainerStyle={styles.container}>
         <View style={styles.topRow}>
-          <BloomieLogo size={32} />
+          <BloomieLogo size={30} />
           <Pressable onPress={handleFinish}>
             <Text style={[styles.skip, { color: colors.textSecondary }]}>
               Skip
@@ -162,9 +178,12 @@ export default function OnboardingScreen() {
         </View>
 
         <View style={styles.miloWrap}>
-          <MiloMascot
-            state={step === 0 ? 'waving' : step === totalSteps - 1 ? 'celebrating' : 'greeting'}
-            size={140}
+          <CompanionMascot
+            species={species}
+            companionName={mascotName || activeDef.defaultName}
+            state={step === totalSteps - 1 ? 'celebrating' : previewState}
+            size={130}
+            onTap={() => setPreviewState('waving')}
           />
         </View>
 
@@ -174,12 +193,12 @@ export default function OnboardingScreen() {
               Welcome to bloomie.
             </Text>
             <Text style={[styles.body, { color: colors.textSecondary }]}>
-              I’m Milo, your red panda companion. Together we’ll focus on
-              progress over perfection—remembering where you began and celebrating
-              every small step.
+              A little better, together. Choose a personal animal companion who
+              remembers your journey, celebrates your steps, and guides you
+              privately on your device.
             </Text>
             <Text style={[styles.label, { color: colors.textPrimary }]}>
-              What should I call you?
+              What should we call you?
             </Text>
             <TextInput
               value={displayName}
@@ -201,33 +220,48 @@ export default function OnboardingScreen() {
         {step === 1 && (
           <Card>
             <Text style={[styles.title, { color: colors.textPrimary }]}>
-              What matters most right now?
+              Choose your companion
             </Text>
             <Text style={[styles.body, { color: colors.textSecondary }]}>
-              Choose a few priorities. You can always adjust them later.
+              All five companions are free. Tap any animal to preview their
+              greeting—you can switch anytime without losing progress.
             </Text>
-            <View style={styles.chipGrid}>
-              {PRIORITIES.map((p) => {
-                const active = priorities.includes(p);
+            <View style={styles.speciesGrid}>
+              {COMPANION_CATALOG.map((item) => {
+                const active = species === item.species;
                 return (
                   <Pressable
-                    key={p}
-                    onPress={() => toggleItem(priorities, setPriorities, p)}
+                    key={item.species}
+                    onPress={() => handleSelectSpecies(item.species)}
                     style={[
-                      styles.chip,
+                      styles.speciesCard,
                       {
-                        backgroundColor: active ? colors.primary : colors.surfaceAlt,
                         borderColor: active ? colors.primary : colors.border,
+                        backgroundColor: active
+                          ? colors.surfaceAlt
+                          : colors.surface,
                       },
                     ]}
                   >
+                    <CompanionMascot
+                      species={item.species}
+                      companionName={item.defaultName}
+                      state={active ? 'greeting' : 'idle'}
+                      size={68}
+                    />
+                    <Text
+                      style={[styles.optionTitle, { color: colors.textPrimary }]}
+                    >
+                      {item.label}
+                    </Text>
                     <Text
                       style={{
-                        color: active ? colors.primaryText : colors.textPrimary,
-                        fontFamily: typography.bodyMedium,
+                        color: colors.textSecondary,
+                        fontSize: 11,
+                        textAlign: 'center',
                       }}
                     >
-                      {p}
+                      {item.personalityTraits.slice(0, 2).join(' · ')}
                     </Text>
                   </Pressable>
                 );
@@ -239,51 +273,47 @@ export default function OnboardingScreen() {
         {step === 2 && (
           <Card>
             <Text style={[styles.title, { color: colors.textPrimary }]}>
-              What gets in the way?
+              Name your {activeDef.label}
             </Text>
-            <Text style={[styles.body, { color: colors.textSecondary }]}>
-              Optional—helps Milo offer gentler recovery options when life gets busy.
-            </Text>
-            <View style={styles.chipGrid}>
-              {CHALLENGES.map((c) => {
-                const active = challenges.includes(c);
-                return (
-                  <Pressable
-                    key={c}
-                    onPress={() => toggleItem(challenges, setChallenges, c)}
-                    style={[
-                      styles.chip,
-                      {
-                        backgroundColor: active ? colors.primary : colors.surfaceAlt,
-                        borderColor: active ? colors.primary : colors.border,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={{
-                        color: active ? colors.primaryText : colors.textPrimary,
-                        fontFamily: typography.bodyMedium,
-                      }}
-                    >
-                      {c}
-                    </Text>
-                  </Pressable>
-                );
-              })}
+            <TextInput
+              value={mascotName}
+              onChangeText={(val) => {
+                setMascotName(val);
+                const res = validateCompanionName(val);
+                setNameError(res.valid ? null : (res.error ?? null));
+              }}
+              placeholder={activeDef.defaultName}
+              placeholderTextColor={colors.textMuted}
+              style={[
+                styles.input,
+                {
+                  color: colors.textPrimary,
+                  borderColor: nameError ? colors.danger : colors.border,
+                  backgroundColor: colors.surfaceAlt,
+                },
+              ]}
+            />
+            {nameError && (
+              <Text style={{ color: colors.danger, fontSize: 12, marginBottom: 8 }}>
+                {nameError}
+              </Text>
+            )}
+            <View style={styles.rowHeader}>
+              <Sparkles size={15} color={colors.primary} />
+              <Text style={[styles.label, { color: colors.textPrimary, marginBottom: 0 }]}>
+                Name My Companion (Offline)
+              </Text>
             </View>
-            <Text style={[styles.label, { color: colors.textPrimary, marginTop: spacing.lg }]}>
-              Realistic daily time: {dailyMinutes} min
-            </Text>
-            <View style={styles.rowGap}>
-              {[10, 15, 30, 45].map((m) => (
+            <View style={styles.chipGrid}>
+              {NAMING_STYLES.map((s) => (
                 <Pressable
-                  key={m}
-                  onPress={() => setDailyMinutes(m)}
+                  key={s.key}
+                  onPress={() => setNamingStyle(s.key)}
                   style={[
                     styles.chip,
                     {
                       backgroundColor:
-                        dailyMinutes === m ? colors.primary : colors.surfaceAlt,
+                        namingStyle === s.key ? colors.primary : colors.surfaceAlt,
                       borderColor: colors.border,
                     },
                   ]}
@@ -291,10 +321,36 @@ export default function OnboardingScreen() {
                   <Text
                     style={{
                       color:
-                        dailyMinutes === m ? colors.primaryText : colors.textPrimary,
+                        namingStyle === s.key
+                          ? colors.primaryText
+                          : colors.textPrimary,
+                      fontSize: 12,
                     }}
                   >
-                    {m}m
+                    {s.label}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+            <View style={[styles.chipGrid, { marginTop: spacing.sm }]}>
+              {nameSuggestions.map((n) => (
+                <Pressable
+                  key={n}
+                  onPress={() => {
+                    setMascotName(n);
+                    setNameError(null);
+                  }}
+                  style={[
+                    styles.chip,
+                    {
+                      backgroundColor:
+                        mascotName === n ? colors.secondary : colors.surface,
+                      borderColor: colors.border,
+                    },
+                  ]}
+                >
+                  <Text style={{ color: colors.textPrimary, fontSize: 13 }}>
+                    {n}
                   </Text>
                 </Pressable>
               ))}
@@ -305,7 +361,7 @@ export default function OnboardingScreen() {
         {step === 3 && (
           <Card>
             <Text style={[styles.title, { color: colors.textPrimary }]}>
-              How should Milo support you?
+              Personality & Starter Blooms
             </Text>
             {PERSONALITIES.map((p) => {
               const active = personality === p.key;
@@ -330,33 +386,8 @@ export default function OnboardingScreen() {
                 </Pressable>
               );
             })}
-            <Text style={[styles.label, { color: colors.textPrimary }]}>
-              Companion name
-            </Text>
-            <TextInput
-              value={mascotName}
-              onChangeText={setMascotName}
-              placeholder="Milo"
-              placeholderTextColor={colors.textMuted}
-              style={[
-                styles.input,
-                {
-                  color: colors.textPrimary,
-                  borderColor: colors.border,
-                  backgroundColor: colors.surfaceAlt,
-                },
-              ]}
-            />
-          </Card>
-        )}
-
-        {step === 4 && (
-          <Card>
-            <Text style={[styles.title, { color: colors.textPrimary }]}>
-              Choose 2–3 starter Daily Blooms
-            </Text>
-            <Text style={[styles.body, { color: colors.textSecondary }]}>
-              Starting small makes consistency effortless.
+            <Text style={[styles.label, { color: colors.textPrimary, marginTop: 8 }]}>
+              Starter Daily Blooms
             </Text>
             {STARTER_OPTIONS.map((item, idx) => {
               const active = selectedStarters.includes(idx);
@@ -376,25 +407,38 @@ export default function OnboardingScreen() {
                     {active ? '✓ ' : ''}
                     {item.title}
                   </Text>
-                  <Text style={[styles.optionDesc, { color: colors.textSecondary }]}>
-                    Target: {item.targetValue} {item.unit}
-                  </Text>
                 </Pressable>
               );
             })}
           </Card>
         )}
 
+        {step === 4 && (
+          <Card>
+            <Text style={[styles.title, { color: colors.textPrimary }]}>
+              On-Device Intelligence
+            </Text>
+            <Text style={[styles.body, { color: colors.textSecondary }]}>
+              • Bloomie runs locally on your device—no cloud LLM API keys
+              required.{'\n'}• Compatible Android devices can use Gemini Nano
+              (AICore), and iOS/Android dev builds support Gemma via LiteRT-LM.
+              {'\n'}• On all devices, deterministic Bloom Guide coaching works
+              offline right away with zero extra downloads.
+            </Text>
+          </Card>
+        )}
+
         {step === 5 && (
           <Card>
             <Text style={[styles.title, { color: colors.textPrimary }]}>
-              Your memories stay yours
+              Meet {mascotName || activeDef.defaultName}!
             </Text>
             <Text style={[styles.body, { color: colors.textSecondary }]}>
-              • Everything is stored locally on your device in SQLite.{'\n'}• No
-              account registration is required.{'\n'}• External AI & cloud sync
-              are off by default and strictly opt-in.{'\n'}• You can review, edit,
-              export, or delete any memory anytime in Me → My Memory.
+              “Hi {displayName.trim() || 'Friend'}! I’m{' '}
+              {mascotName || activeDef.defaultName}, your new{' '}
+              {activeDef.label.toLowerCase()} companion. I’ll help you build
+              better habits, remember your progress, and discover small ways to
+              grow every day.”
             </Text>
           </Card>
         )}
@@ -415,6 +459,13 @@ export default function OnboardingScreen() {
 
           <Pressable
             onPress={() => {
+              if (step === 2) {
+                const check = validateCompanionName(mascotName);
+                if (!check.valid) {
+                  setNameError(check.error ?? 'Invalid name');
+                  return;
+                }
+              }
               if (step < totalSteps - 1) setStep((s) => s + 1);
               else handleFinish();
             }}
@@ -432,12 +483,8 @@ export default function OnboardingScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  container: { padding: spacing.xl, gap: spacing.lg },
-  topRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
+  container: { padding: spacing.xl, gap: spacing.md, paddingBottom: 40 },
+  topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   skip: { fontSize: 15, fontFamily: typography.bodyMedium },
   progressTrack: {
     height: 6,
@@ -446,61 +493,34 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   progressFill: { height: '100%', borderRadius: radii.pill },
-  miloWrap: { alignItems: 'center', marginVertical: spacing.sm },
-  title: {
-    fontSize: 22,
-    fontFamily: typography.headingFont,
-    marginBottom: spacing.sm,
-  },
-  body: {
-    fontSize: 15,
-    lineHeight: 22,
-    fontFamily: typography.bodyFont,
-    marginBottom: spacing.md,
-  },
-  label: {
-    fontSize: 14,
-    fontFamily: typography.bodySemiBold,
-    marginBottom: spacing.xs,
-  },
+  miloWrap: { alignItems: 'center', marginVertical: 4 },
+  title: { fontSize: 22, fontFamily: typography.headingFont, marginBottom: spacing.sm },
+  body: { fontSize: 14, lineHeight: 21, fontFamily: typography.bodyFont, marginBottom: spacing.md },
+  label: { fontSize: 14, fontFamily: typography.bodySemiBold, marginBottom: spacing.xs },
   input: {
     borderWidth: 1,
     borderRadius: radii.md,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
+    paddingVertical: 10,
     fontSize: 15,
-  },
-  chipGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  rowGap: { flexDirection: 'row', gap: spacing.sm },
-  chip: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radii.pill,
-    borderWidth: 1,
-  },
-  optionRow: {
-    padding: spacing.md,
-    borderRadius: radii.md,
-    borderWidth: 1,
     marginBottom: spacing.sm,
   },
-  optionTitle: { fontSize: 15, fontFamily: typography.bodySemiBold },
-  optionDesc: { fontSize: 13, marginTop: 2 },
-  navRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+  speciesGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'space-between' },
+  speciesCard: {
+    width: '48%',
+    borderWidth: 1.5,
+    borderRadius: radii.md,
+    padding: 10,
     alignItems: 'center',
-    marginTop: spacing.md,
+    gap: 4,
   },
-  primaryBtn: {
-    paddingHorizontal: spacing.xxl,
-    paddingVertical: spacing.md,
-    borderRadius: radii.md,
-  },
-  secondaryBtn: {
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.md,
-    borderRadius: radii.md,
-    borderWidth: 1,
-  },
+  rowHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 },
+  chipGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  chip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: radii.pill, borderWidth: 1 },
+  optionRow: { padding: 10, borderRadius: radii.md, borderWidth: 1, marginBottom: 6 },
+  optionTitle: { fontSize: 14, fontFamily: typography.bodySemiBold },
+  optionDesc: { fontSize: 12, marginTop: 2 },
+  navRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 },
+  primaryBtn: { paddingHorizontal: spacing.xxl, paddingVertical: 12, borderRadius: radii.md },
+  secondaryBtn: { paddingHorizontal: spacing.xl, paddingVertical: 12, borderRadius: radii.md, borderWidth: 1 },
 });

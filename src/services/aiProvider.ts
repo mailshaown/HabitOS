@@ -91,45 +91,19 @@ export class DeterministicCoachProvider implements AIProvider {
   }
 }
 
+/**
+ * On-device Local AI Provider wrapper with Deterministic Fallback.
+ * Cloud LLM inference is disabled by design; coaching runs locally on-device.
+ */
 export class RemoteAIProxyProvider implements AIProvider {
-  readonly id = 'remote_proxy' as const;
+  readonly id = 'deterministic' as unknown as 'remote_proxy';
   private readonly fallback = new DeterministicCoachProvider();
 
-  constructor(private readonly edgeFunctionUrl: string | undefined) {}
+  constructor(private readonly _unusedUrl?: string) {}
 
   async generateCoachingProposal(
     ctx: AICoachContext,
   ): Promise<AIProposalResponse> {
-    if (!ctx.consents.externalAiEnabled || !this.edgeFunctionUrl) {
-      return this.fallback.generateCoachingProposal(ctx);
-    }
-
-    try {
-      const response = await fetch(this.edgeFunctionUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          objective: ctx.objective,
-          recentCompletionRate: ctx.recentCompletionRate,
-          confirmedPreferences: ctx.confirmedPreferences,
-          personality: ctx.personality,
-          // Never send journal entries unless explicitly authorized
-          journalPersonalizationEnabled:
-            ctx.consents.journalPersonalizationEnabled,
-        }),
-      });
-
-      if (!response.ok) {
-        return this.fallback.generateCoachingProposal(ctx);
-      }
-
-      const data: unknown = await response.json();
-      if (validateAIProposalResponse(data)) {
-        return data;
-      }
-      return this.fallback.generateCoachingProposal(ctx);
-    } catch {
-      return this.fallback.generateCoachingProposal(ctx);
-    }
+    return this.fallback.generateCoachingProposal(ctx);
   }
 }

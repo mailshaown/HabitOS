@@ -78,6 +78,8 @@ export default function TalkToMiloScreen() {
       userMessage: text,
       consents,
       conversationId: conversationId ?? undefined,
+      companionName: mascot?.name,
+      companionSpecies: mascot?.species,
     });
 
     setConversationId(conversation.id);
@@ -134,15 +136,13 @@ export default function TalkToMiloScreen() {
               Talk to {mascot?.name ?? 'Milo'}
             </Text>
             <Text style={[styles.badge, { color: colors.textSecondary }]}>
-              {consents?.externalAiEnabled
-                ? 'Bloom Intelligence (Cloud + Local)'
-                : 'Local Bloom Intelligence (Offline-Ready)'}
+              On-Device Bloom Intelligence (100% Local)
             </Text>
           </View>
           <View style={styles.topActions}>
             <Pressable
               onPress={() => setVoiceOn((v) => !v)}
-              accessibilityLabel="Toggle Milo voice playback"
+              accessibilityLabel="Toggle companion voice playback"
               style={styles.iconBtn}
             >
               {voiceOn ? (
@@ -153,7 +153,7 @@ export default function TalkToMiloScreen() {
             </Pressable>
             <Pressable
               onPress={() => router.back()}
-              accessibilityLabel="Close Talk to Milo"
+              accessibilityLabel="Close companion chat"
               style={styles.iconBtn}
             >
               <X size={22} color={colors.textPrimary} />
@@ -163,6 +163,8 @@ export default function TalkToMiloScreen() {
 
         <View style={styles.miloHeader}>
           <MiloMascot
+            species={mascot?.species}
+            companionName={mascot?.name}
             state={miloState}
             size={96}
             reducedMotion={preferences?.reducedMotion ?? false}

@@ -32,7 +32,7 @@ const ACTIVITIES: {
 export default function FocusBloomScreen() {
   const { colors } = useTheme();
   const router = useRouter();
-  const { user, preferences, refreshAll } = useBloomieStore();
+  const { user, preferences, mascot, refreshAll } = useBloomieStore();
 
   const [activity, setActivity] = useState<FocusActivity>('reading');
   const [plannedMinutes, setPlannedMinutes] = useState(25);
@@ -111,6 +111,8 @@ export default function FocusBloomScreen() {
 
         <View style={styles.center}>
           <MiloMascot
+            species={mascot?.species}
+            companionName={mascot?.name}
             state={isRunning ? miloState : 'idle'}
             size={170}
             reducedMotion={preferences?.reducedMotion ?? false}

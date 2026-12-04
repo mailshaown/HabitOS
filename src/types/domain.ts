@@ -394,15 +394,12 @@ export type MascotState =
   | 'milestone_celebration';
 
 export type CompanionSpecies =
-  | 'milo_red_panda'
+  | 'red_panda'
   | 'capybara'
   | 'fox'
-  | 'owl'
-  | 'rabbit'
   | 'penguin'
-  | 'koala'
-  | 'otter'
-  | 'cat';
+  | 'rabbit'
+  | 'milo_red_panda';
 
 export interface MascotProfile extends AuditFields {
   id: string;

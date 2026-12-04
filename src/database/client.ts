@@ -2,6 +2,7 @@ import * as SQLite from 'expo-sqlite';
 import {
   MIGRATION_V1_SQL,
   MIGRATION_V2_SQL,
+  MIGRATION_V3_SQL,
   SCHEMA_VERSION,
 } from './schema';
 
@@ -47,6 +48,14 @@ export async function runMigrations(
     await db.runAsync(
       'INSERT OR IGNORE INTO schema_migrations (version, applied_at) VALUES (?, ?);',
       [2, new Date().toISOString()],
+    );
+  }
+
+  if (currentVersion < 3) {
+    await db.execAsync(MIGRATION_V3_SQL);
+    await db.runAsync(
+      'INSERT OR IGNORE INTO schema_migrations (version, applied_at) VALUES (?, ?);',
+      [3, new Date().toISOString()],
     );
     await db.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION};`);
   }

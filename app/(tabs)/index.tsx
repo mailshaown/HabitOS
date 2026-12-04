@@ -105,6 +105,8 @@ export default function TodayScreen() {
         >
           <View style={styles.heroRow}>
             <MiloMascot
+              species={mascot?.species}
+              companionName={mascot?.name}
               state={activeMiloState}
               size={118}
               reducedMotion={preferences?.reducedMotion ?? false}
@@ -190,7 +192,7 @@ export default function TodayScreen() {
           >
             <MessageCircle size={18} color={colors.primaryText} />
             <Text style={[styles.quickLabel, { color: colors.primaryText }]}>
-              Talk to Milo
+              Talk to {mascot?.name ?? 'Milo'}
             </Text>
           </Pressable>
           <Pressable

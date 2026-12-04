@@ -13,12 +13,19 @@ import {
 import {
   BookOpen,
   Brain,
+  Cpu,
   Download,
   Palette,
   Shield,
+  Sparkles,
   Trash2,
 } from 'lucide-react-native';
 import { Card } from '@/components/Card';
+import {
+  COMPANION_CATALOG,
+  normalizeSpecies,
+  validateCompanionName,
+} from '@/features/companion/companionCatalog';
 import {
   createJournalEntry,
   listJournalEntries,
@@ -34,6 +41,14 @@ import {
   deleteAllUserData,
   exportAllUserData,
 } from '@/security/dataPortability';
+import { localAiProvider } from '@/services/localAiProvider';
+import {
+  getLocalAIPreferences,
+  listLocalModels,
+  LocalAIPreferences,
+  LocalModelCatalogEntry,
+  updateLocalAIPreferences,
+} from '@/services/modelManager';
 import { useBloomieStore } from '@/stores/useBloomieStore';
 import { radii, spacing, ThemeMode, typography, useTheme } from '@/theme';
 import { JournalEntry, PersonalMemory } from '@/types/domain';
@@ -45,8 +60,10 @@ export default function MeScreen() {
     profile,
     preferences,
     consents,
+    mascot,
     setPreferences,
     setConsents,
+    setMascot,
     initialize,
   } = useBloomieStore();
 
@@ -54,17 +71,31 @@ export default function MeScreen() {
   const [journals, setJournals] = useState<JournalEntry[]>([]);
   const [journalText, setJournalText] = useState('');
   const [exportPreview, setExportPreview] = useState<string | null>(null);
+  const [companionNameInput, setCompanionNameInput] = useState(
+    mascot?.name ?? 'Milo',
+  );
+  const [aiStatusText, setAiStatusText] = useState('Checking compatibility...');
+  const [localModels, setLocalModels] = useState<LocalModelCatalogEntry[]>([]);
+  const [localAiPrefs, setLocalAiPrefs] = useState<LocalAIPreferences | null>(
+    null,
+  );
 
   const activePrompt = MILO_JOURNAL_PROMPTS[0];
 
   const loadPersonalData = React.useCallback(async () => {
     if (!user) return;
-    const [mems, jrn] = await Promise.all([
+    const [mems, jrn, avail, models, aiPrefs] = await Promise.all([
       listMemories(user.id),
       listJournalEntries(user.id),
+      localAiProvider.checkAvailability(),
+      listLocalModels(),
+      getLocalAIPreferences(user.id),
     ]);
     setMemories(mems);
     setJournals(jrn);
+    setAiStatusText(`${avail.status.replace(/_/g, ' ')} · ${avail.reason}`);
+    setLocalModels(models);
+    setLocalAiPrefs(aiPrefs);
   }, [user]);
 
   useEffect(() => {
@@ -126,6 +157,139 @@ export default function MeScreen() {
         <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
           {user?.isGuest ? 'Guest Mode (100% Local)' : user?.email}
         </Text>
+
+        {/* My Companion — Switch Animal & Rename */}
+        <Card>
+          <View style={styles.rowHeader}>
+            <Sparkles size={18} color={colors.primary} />
+            <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>
+              My Companion
+            </Text>
+          </View>
+          <Text style={[styles.itemSub, { color: colors.textSecondary, marginBottom: 8 }]}>
+            Switch animal or rename anytime—your memories, habits, and garden
+            stay intact.
+          </Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
+            {COMPANION_CATALOG.map((c) => {
+              const active = normalizeSpecies(mascot?.species ?? 'red_panda') === c.species;
+              return (
+                <Pressable
+                  key={c.species}
+                  onPress={() => setMascot({ species: c.species })}
+                  style={[
+                    styles.modeBtn,
+                    {
+                      flex: 0,
+                      paddingHorizontal: 12,
+                      backgroundColor: active ? colors.primary : colors.surfaceAlt,
+                      borderColor: colors.border,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={{
+                      color: active ? colors.primaryText : colors.textPrimary,
+                      fontSize: 12,
+                      fontFamily: typography.bodySemiBold,
+                    }}
+                  >
+                    {c.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <View style={styles.rowGap}>
+            <TextInput
+              value={companionNameInput}
+              onChangeText={setCompanionNameInput}
+              placeholder="Companion name"
+              placeholderTextColor={colors.textMuted}
+              style={{
+                flex: 1,
+                borderWidth: 1,
+                borderColor: colors.border,
+                backgroundColor: colors.surfaceAlt,
+                color: colors.textPrimary,
+                borderRadius: radii.md,
+                paddingHorizontal: 12,
+                paddingVertical: 8,
+              }}
+            />
+            <Pressable
+              onPress={() => {
+                const check = validateCompanionName(companionNameInput);
+                if (check.valid) {
+                  void setMascot({ name: check.sanitized });
+                }
+              }}
+              style={[styles.primaryBtn, { backgroundColor: colors.primary, paddingHorizontal: 16 }]}
+            >
+              <Text style={{ color: colors.primaryText, fontSize: 13, fontFamily: typography.bodySemiBold }}>
+                Rename
+              </Text>
+            </Pressable>
+          </View>
+        </Card>
+
+        {/* AI Intelligence (On-Device Model Manager) */}
+        <Card>
+          <View style={styles.rowHeader}>
+            <Cpu size={18} color={colors.primary} />
+            <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>
+              AI Intelligence (On-Device)
+            </Text>
+          </View>
+          <Text style={[styles.itemSub, { color: colors.textSecondary, marginBottom: 8 }]}>
+            {aiStatusText}
+          </Text>
+          <View style={styles.switchRow}>
+            <Text style={[styles.switchLabel, { color: colors.textPrimary }]}>
+              On-Device AI Enabled
+            </Text>
+            <Switch
+              value={localAiPrefs?.localAiEnabled ?? true}
+              onValueChange={async (v) => {
+                if (!user) return;
+                await updateLocalAIPreferences(user.id, { localAiEnabled: v });
+                await loadPersonalData();
+              }}
+            />
+          </View>
+          <View style={styles.switchRow}>
+            <Text style={[styles.switchLabel, { color: colors.textPrimary }]}>
+              Wi-Fi Only Model Downloads
+            </Text>
+            <Switch
+              value={localAiPrefs?.wifiOnlyDownloads ?? true}
+              onValueChange={async (v) => {
+                if (!user) return;
+                await updateLocalAIPreferences(user.id, { wifiOnlyDownloads: v });
+                await loadPersonalData();
+              }}
+            />
+          </View>
+          {localModels.map((m) => (
+            <View
+              key={m.modelId}
+              style={{
+                borderTopWidth: 1,
+                borderTopColor: colors.border,
+                paddingTop: 6,
+                marginTop: 6,
+              }}
+            >
+              <Text style={{ color: colors.textPrimary, fontSize: 13, fontFamily: typography.bodySemiBold }}>
+                {m.displayName}
+              </Text>
+              <Text style={{ color: colors.textSecondary, fontSize: 11 }}>
+                {m.sizeMb > 0 ? `${m.sizeMb} MB · ` : 'System/Built-in · '}
+                Min RAM: {m.minRamGb} GB · {m.licenseName}
+              </Text>
+            </View>
+          ))}
+        </Card>
 
         {/* Appearance Selector */}
         <Card>
