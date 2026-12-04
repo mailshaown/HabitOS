@@ -1,10 +1,13 @@
 # CHANGELOG.md
 
+## [1.1.0-alpha.1] - 2026-12-03 — Milo AI Agent Enhancement
+### Added
+- **Bloom Intelligence & Agent Engine:** Implemented single-orchestrator [`bloomAgentEngine.ts`](src/features/agent/bloomAgentEngine.ts), [`toolRegistry.ts`](src/features/agent/toolRegistry.ts) (4-level authorization & hash-bound Level 3 execution), [`bloomLearn.ts`](src/features/agent/bloomLearn.ts), and [`bloomPulse.ts`](src/features/agent/bloomPulse.ts).
+- **6-Layer Memory & Retrieval:** Added SQLite V2 migration (`MIGRATION_V2_SQL` in `src/database/schema.ts`, 26 AI tables) and [`memoryRetrieval.ts`](src/features/memory/memoryRetrieval.ts) with prompt-injection guards and cross-account isolation.
+- **Talk to Milo UI:** Added [`app/milo.tsx`](app/milo.tsx) conversational experience with interactive proposal approval cards, suggested prompts, animated Milo states, and voice playback toggle, linked from Today and Garden.
+- **Bloom Plans & Briefings:** Added [`bloomPlansService.ts`](src/features/plans/bloomPlansService.ts) (30/90-day plans + milestones) and [`briefingService.ts`](src/features/coaching/briefingService.ts) (Morning/Evening Bloom, Weekly Growth Review, Monthly Growth Story).
+- **Cloud AI Gateway & Docs:** Upgraded `supabase/functions/bloom-guide-ai/index.ts` for Google Gemini + deterministic fallback, added `supabase/migrations/0002_milo_ai_agent.sql`, created 15 AI architecture/security/testing docs, and added 14-scenario E2E test suite (`tests/miloAgentE2E.test.ts`).
+
 ## [1.0.0-alpha.1] - 2026-12-03
 ### Added
-- **Foundation & Branding:** Initialized Expo 58 + TypeScript (strict) + Expo Router app for **Bloomie** (`bloomie.`) with Light (`#FAF7F2`), Dark (`#151C19`), and Automatic themes, Nunito/Inter typography, original SVG logo/wordmark, and PNG icon/splash assets.
-- **SQLite Offline-First Database:** Created normalized schema (`src/database/schema.ts`) and migration runner (`src/database/client.ts`) with idempotency keys and transactional writes.
-- **Milo Companion:** Built layered vector red panda (`src/components/MiloMascot.tsx`) with 25 animation states, Reanimated breathing/sway loops, tap/pet gestures, outfits/accessories, and `reducedMotion` support.
-- **Core Features:** Implemented Interactive Onboarding, Today Dashboard, Daily Blooms (complete, partial, undo, pause, archive), Bloom Loop routines, Personal Goals with non-punitive plant progression, Bloom Memory engine & My Memory dashboard, deterministic Bloom Guide, ReBloom recovery, Bloom Garden & Bloom Seeds ledger, Bloom Notes private journal, Focus Bloom timer, Growth Insights & Then & Now, and JSON Export / Data Deletion.
-- **Cloud & Native Templates:** Added Supabase PostgreSQL + RLS migration, Edge Function AI proxy template, and native widget/watch templates (`native/`) marked `Requires native validation`.
-- **QA & CI:** Added Jest + RNTL tests (`tests/`) and GitHub Actions CI workflow (`.github/workflows/ci.yml`).
+- Initialized Bloomie offline-first mobile app, Milo animated red panda, Daily Blooms, Bloom Loop, ReBloom, Bloom Garden, Bloom Seeds, Bloom Notes, Focus Bloom, Growth Insights, and native widget/watch templates.

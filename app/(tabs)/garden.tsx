@@ -7,7 +7,8 @@ import {
   Text,
   View,
 } from 'react-native';
-import { HeartHandshake, Sparkles, Sprout } from 'lucide-react-native';
+import { useRouter } from 'expo-router';
+import { HeartHandshake, MessageCircle, Sparkles, Sprout } from 'lucide-react-native';
 import { Card } from '@/components/Card';
 import { MiloMascot } from '@/components/MiloMascot';
 import { getGardenState } from '@/features/garden/gardenRepository';
@@ -33,6 +34,7 @@ import { getTimeOfDayBucket } from '@/utilities/date';
 
 export default function GardenScreen() {
   const { colors } = useTheme();
+  const router = useRouter();
   const {
     user,
     mascot,
@@ -185,6 +187,25 @@ export default function GardenScreen() {
               </View>
             ))}
           </View>
+          <Pressable
+            onPress={() => router.push('/milo')}
+            style={[
+              styles.smallBtn,
+              {
+                backgroundColor: colors.primary,
+                alignSelf: 'center',
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 6,
+                marginTop: 4,
+              },
+            ]}
+          >
+            <MessageCircle size={15} color={colors.primaryText} />
+            <Text style={{ color: colors.primaryText, fontSize: 13, fontFamily: typography.bodySemiBold }}>
+              Talk to {mascot?.name ?? 'Milo'}
+            </Text>
+          </Pressable>
           <Text
             style={[
               styles.nonPunitiveNote,

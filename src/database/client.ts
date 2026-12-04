@@ -1,5 +1,9 @@
 import * as SQLite from 'expo-sqlite';
-import { MIGRATION_V1_SQL, SCHEMA_VERSION } from './schema';
+import {
+  MIGRATION_V1_SQL,
+  MIGRATION_V2_SQL,
+  SCHEMA_VERSION,
+} from './schema';
 
 const DB_NAME = 'bloomie.db';
 
@@ -35,6 +39,14 @@ export async function runMigrations(
     await db.runAsync(
       'INSERT OR IGNORE INTO schema_migrations (version, applied_at) VALUES (?, ?);',
       [1, new Date().toISOString()],
+    );
+  }
+
+  if (currentVersion < 2) {
+    await db.execAsync(MIGRATION_V2_SQL);
+    await db.runAsync(
+      'INSERT OR IGNORE INTO schema_migrations (version, applied_at) VALUES (?, ?);',
+      [2, new Date().toISOString()],
     );
     await db.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION};`);
   }

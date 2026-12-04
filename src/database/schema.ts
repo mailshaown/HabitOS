@@ -1,4 +1,4 @@
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 export const MIGRATION_V1_SQL = `
 PRAGMA foreign_keys = ON;
@@ -474,5 +474,271 @@ CREATE TABLE IF NOT EXISTS sync_metadata (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL,
   updated_at TEXT NOT NULL
+);
+`;
+
+
+export const MIGRATION_V2_SQL = `
+CREATE TABLE IF NOT EXISTS ai_conversations (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  summary TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS ai_messages (
+  id TEXT PRIMARY KEY,
+  conversation_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  role TEXT NOT NULL,
+  content TEXT NOT NULL,
+  structured_response_json TEXT,
+  created_at TEXT NOT NULL,
+  FOREIGN KEY (conversation_id) REFERENCES ai_conversations(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS agent_tasks (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  conversation_id TEXT,
+  task_type TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'running',
+  working_context_json TEXT NOT NULL DEFAULT '{}',
+  expires_at TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS agent_task_steps (
+  id TEXT PRIMARY KEY,
+  task_id TEXT NOT NULL,
+  step_order INTEGER NOT NULL,
+  capability TEXT NOT NULL,
+  status TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  FOREIGN KEY (task_id) REFERENCES agent_tasks(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS agent_execution_runs (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  conversation_id TEXT,
+  intent TEXT NOT NULL,
+  steps_count INTEGER NOT NULL DEFAULT 1,
+  status TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS agent_tool_calls (
+  id TEXT PRIMARY KEY,
+  run_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  tool_name TEXT NOT NULL,
+  authorization_level INTEGER NOT NULL,
+  status TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS agent_action_proposals (
+  id TEXT PRIMARY KEY,
+  conversation_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  tool_name TEXT NOT NULL,
+  title TEXT NOT NULL,
+  preview_text TEXT NOT NULL,
+  proposal_hash TEXT NOT NULL,
+  payload_json TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending',
+  idempotency_key TEXT NOT NULL UNIQUE,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS agent_action_approvals (
+  id TEXT PRIMARY KEY,
+  proposal_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  proposal_hash TEXT NOT NULL,
+  decision TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  FOREIGN KEY (proposal_id) REFERENCES agent_action_proposals(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS agent_execution_results (
+  id TEXT PRIMARY KEY,
+  proposal_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  idempotency_key TEXT NOT NULL UNIQUE,
+  created_entity_table TEXT,
+  created_entity_id TEXT,
+  status TEXT NOT NULL,
+  message TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS agent_memory_references (
+  id TEXT PRIMARY KEY,
+  message_id TEXT NOT NULL,
+  memory_id TEXT NOT NULL,
+  relevance_score REAL NOT NULL DEFAULT 1.0,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS memory_embeddings (
+  id TEXT PRIMARY KEY,
+  memory_id TEXT NOT NULL UNIQUE,
+  user_id TEXT NOT NULL,
+  keywords_json TEXT NOT NULL DEFAULT '[]',
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS recommendation_feedback (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  recommendation_key TEXT NOT NULL,
+  decision TEXT NOT NULL,
+  context_json TEXT NOT NULL DEFAULT '{}',
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS learning_preferences (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  preference_key TEXT NOT NULL,
+  preferred_value TEXT NOT NULL,
+  rejected_values_json TEXT NOT NULL DEFAULT '[]',
+  confidence REAL NOT NULL DEFAULT 0.7,
+  updated_at TEXT NOT NULL,
+  UNIQUE(user_id, preference_key)
+);
+
+CREATE TABLE IF NOT EXISTS user_coaching_profiles (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL UNIQUE,
+  preferred_style TEXT NOT NULL DEFAULT 'gentle_companion',
+  voice_enabled INTEGER NOT NULL DEFAULT 0,
+  voice_speed REAL NOT NULL DEFAULT 1.0,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS proactive_agent_rules (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  rule_key TEXT NOT NULL,
+  enabled INTEGER NOT NULL DEFAULT 1,
+  last_triggered_at TEXT,
+  UNIQUE(user_id, rule_key)
+);
+
+CREATE TABLE IF NOT EXISTS scheduled_agent_jobs (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  job_type TEXT NOT NULL,
+  next_run_at TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'scheduled'
+);
+
+CREATE TABLE IF NOT EXISTS user_agent_permissions (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL UNIQUE,
+  max_auto_level INTEGER NOT NULL DEFAULT 2,
+  allow_habit_creation INTEGER NOT NULL DEFAULT 1,
+  allow_plan_creation INTEGER NOT NULL DEFAULT 1,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS agent_usage_records (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  usage_date TEXT NOT NULL,
+  provider TEXT NOT NULL,
+  requests_count INTEGER NOT NULL DEFAULT 1,
+  estimated_tokens INTEGER NOT NULL DEFAULT 0,
+  UNIQUE(user_id, usage_date, provider)
+);
+
+CREATE TABLE IF NOT EXISTS agent_error_logs (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  error_code TEXT NOT NULL,
+  message TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS user_ai_consents (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL UNIQUE,
+  voice_mic_granted INTEGER NOT NULL DEFAULT 0,
+  proactive_pulse_enabled INTEGER NOT NULL DEFAULT 1,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS bloom_plans (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  objective TEXT NOT NULL,
+  start_date TEXT NOT NULL,
+  target_date TEXT NOT NULL,
+  estimated_daily_minutes INTEGER NOT NULL DEFAULT 15,
+  status TEXT NOT NULL DEFAULT 'active',
+  review_frequency TEXT NOT NULL DEFAULT 'weekly',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS bloom_plan_milestones (
+  id TEXT PRIMARY KEY,
+  plan_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  target_week INTEGER NOT NULL,
+  is_completed INTEGER NOT NULL DEFAULT 0,
+  completed_at TEXT,
+  FOREIGN KEY (plan_id) REFERENCES bloom_plans(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS bloom_plan_reviews (
+  id TEXT PRIMARY KEY,
+  plan_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  summary TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  FOREIGN KEY (plan_id) REFERENCES bloom_plans(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS daily_briefings (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  briefing_date TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  headline TEXT NOT NULL,
+  summary TEXT NOT NULL,
+  recommended_priority TEXT NOT NULL,
+  estimated_minutes INTEGER NOT NULL DEFAULT 15,
+  created_at TEXT NOT NULL,
+  UNIQUE(user_id, briefing_date, kind)
+);
+
+CREATE TABLE IF NOT EXISTS weekly_growth_reviews (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  week_start TEXT NOT NULL,
+  summary TEXT NOT NULL,
+  highlights_json TEXT NOT NULL DEFAULT '[]',
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS monthly_growth_stories (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  month_key TEXT NOT NULL,
+  summary TEXT NOT NULL,
+  highlights_json TEXT NOT NULL DEFAULT '[]',
+  created_at TEXT NOT NULL
 );
 `;

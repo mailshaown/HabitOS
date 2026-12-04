@@ -272,6 +272,17 @@ export default function MeScreen() {
               onValueChange={(v) => setConsents({ externalAiEnabled: v })}
             />
           </View>
+          <View style={styles.switchRow}>
+            <Text style={[styles.switchLabel, { color: colors.textPrimary }]}>
+              Proactive Bloom Pulse
+            </Text>
+            <Switch
+              value={preferences?.proactiveCoachingEnabled ?? true}
+              onValueChange={(v) =>
+                setPreferences({ proactiveCoachingEnabled: v })
+              }
+            />
+          </View>
 
           {memories.length === 0 ? (
             <Text style={[styles.itemSub, { color: colors.textSecondary, marginTop: 8 }]}>

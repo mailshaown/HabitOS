@@ -12,7 +12,7 @@ import * as Haptics from 'expo-haptics';
 import {
   Check,
   Droplets,
-  Plus,
+  MessageCircle,
   RotateCcw,
   Sparkles,
   Timer,
@@ -182,15 +182,15 @@ export default function TodayScreen() {
         {/* Quick Actions */}
         <View style={styles.quickRow}>
           <Pressable
-            onPress={() => router.push('/(tabs)/plan')}
+            onPress={() => router.push('/milo')}
             style={[
               styles.quickBtn,
-              { backgroundColor: colors.surface, borderColor: colors.border },
+              { backgroundColor: colors.primary, borderColor: colors.primary },
             ]}
           >
-            <Plus size={18} color={colors.primary} />
-            <Text style={[styles.quickLabel, { color: colors.textPrimary }]}>
-              Add Bloom
+            <MessageCircle size={18} color={colors.primaryText} />
+            <Text style={[styles.quickLabel, { color: colors.primaryText }]}>
+              Talk to Milo
             </Text>
           </Pressable>
           <Pressable
@@ -202,7 +202,7 @@ export default function TodayScreen() {
           >
             <Timer size={18} color={colors.primary} />
             <Text style={[styles.quickLabel, { color: colors.textPrimary }]}>
-              Focus Bloom
+              Focus
             </Text>
           </Pressable>
           <Pressable
@@ -214,7 +214,7 @@ export default function TodayScreen() {
           >
             <Droplets size={18} color={colors.primary} />
             <Text style={[styles.quickLabel, { color: colors.textPrimary }]}>
-              +250ml ({todayWaterMl}ml)
+              +{todayWaterMl}ml
             </Text>
           </Pressable>
         </View>
