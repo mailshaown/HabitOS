@@ -1,0 +1,58 @@
+{
+  "expo": {
+    "name": "Bloomie",
+    "slug": "bloomie",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/branding/icon.png",
+    "scheme": "bloomie",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.habitos.bloomie",
+      "infoPlist": {
+        "NSFaceIDUsageDescription": "Use Face ID to optionally lock your private Bloomie journal and memories."
+      }
+    },
+    "android": {
+      "package": "com.habitos.bloomie",
+      "adaptiveIcon": {
+        "backgroundColor": "#FAF7F2",
+        "foregroundImage": "./assets/branding/adaptive-icon.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "output": "single",
+      "favicon": "./assets/branding/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#FAF7F2",
+          "image": "./assets/branding/splash-icon.png",
+          "imageWidth": 160,
+          "dark": {
+            "backgroundColor": "#151C19",
+            "image": "./assets/branding/splash-icon.png"
+          }
+        }
+      ],
+      "expo-sqlite",
+      "expo-secure-store",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/branding/notification-icon.png",
+          "color": "#36594A"
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}
